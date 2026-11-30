@@ -81,56 +81,104 @@
   font-size: var(--t-lg);
 }
 
-/* goals */
-.goals {
+/* what people are saving into */
+.saving {
   display: grid;
   gap: 18px;
 }
-.goalGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-.goal {
-  display: grid;
-  gap: 10px;
-  padding: 20px 22px;
-  border-radius: var(--radius-l);
-  background: var(--snow);
-  border: 1px solid var(--line);
-}
-.goalRow {
+.savingHead {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px 16px;
 }
-.goalLabel {
-  font-weight: 600;
-}
-.goalNums {
+.savingHead p {
   font-size: var(--t-sm);
   color: var(--harbor-2);
 }
-.goalNums strong {
-  font-family: var(--font-display);
-  font-size: var(--t-lg);
-  color: var(--harbor);
+.stockBars {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+  border-radius: var(--radius-l);
+  border: 1px solid var(--line);
+  background: var(--snow);
 }
-.goalBar {
-  height: 12px;
+.stockBar {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(0, 2fr) minmax(140px, 0.7fr);
+  gap: 18px;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: var(--radius-m);
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.stockBar:hover {
+  background: var(--glacier);
+}
+.stockBar[data-on="true"] {
+  background: color-mix(in srgb, var(--cobalt) 10%, var(--snow));
+  border-color: var(--cobalt);
+}
+.stockName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.stockName .ticker {
+  font-size: var(--t-xs);
+}
+.barTrack {
+  height: 14px;
   border-radius: 999px;
   background: var(--glacier-2);
   overflow: hidden;
 }
-.goalBar span {
+.barTrack span {
   display: block;
   height: 100%;
+  min-width: 0;
   border-radius: 999px;
   background: var(--cobalt);
 }
-.goalLeft {
-  font-size: var(--t-xs);
+.stockNums {
+  display: grid;
+  justify-items: end;
+  font-size: var(--t-sm);
   color: var(--harbor-2);
+}
+.stockNums strong {
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  color: var(--harbor);
+}
+.paidIn {
+  font-size: var(--t-xs);
+}
+.clear {
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--snow);
+  font-family: var(--font-body, inherit);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.clear:hover {
+  border-color: var(--cobalt-text);
+  color: var(--cobalt-text);
 }
 
 /* pot list */
@@ -352,11 +400,24 @@
   .tiles > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
-  .goalGrid {
-    grid-template-columns: 1fr;
-  }
 }
 @media (max-width: 640px) {
+  .stockBar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name nums"
+      "bar bar";
+    row-gap: 10px;
+  }
+  .stockName {
+    grid-area: name;
+  }
+  .stockNums {
+    grid-area: nums;
+  }
+  .barTrack {
+    grid-area: bar;
+  }
   .colHead {
     display: none;
   }

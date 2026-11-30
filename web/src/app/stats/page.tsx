@@ -8,11 +8,11 @@ import { useReadContract, useReadContracts } from "wagmi";
 import { potAbi } from "@/lib/abi/Pot";
 import { potFactoryAbi } from "@/lib/abi/PotFactory";
 import { usd } from "@/lib/pot";
+import { PAYOUT_CHOICES } from "@/lib/stocks";
 import { useStockAddresses } from "@/lib/useStockAddresses";
 import { FACTORY_ADDRESS } from "@/lib/wagmi";
 import s from "./stats.module.css";
 
-const GOALS = { pots: 100, seats: 500 };
 const STATUS_LABEL = ["Filling up", "Running", "Finished"];
 type Filter = "all" | 0 | 1 | 2;
 
@@ -97,8 +97,17 @@ export default function StatsPage() {
   const finished = rows.filter((r) => r.status === 2).length;
 
   const [filter, setFilter] = useState<Filter>("all");
-  const shown = rows.filter((r) => filter === "all" || r.status === filter);
-  const countOf = (f: Filter) => (f === "all" ? rows.length : rows.filter((r) => r.status === f).length);
+  const [stockFilter, setStockFilter] = useState<string | null>(null);
+  const inStock = rows.filter((r) => !stockFilter || r.ticker === stockFilter);
+  const shown = inStock.filter((r) => filter === "all" || r.status === filter);
+  const countOf = (f: Filter) => (f === "all" ? inStock.length : inStock.filter((r) => r.status === f).length);
+
+  // What people are saving into: pots and USDC paid in, per payout stock.
+  const byStock = PAYOUT_CHOICES.map((st) => {
+    const mine = rows.filter((r) => r.ticker === st.ticker);
+    return { ticker: st.ticker, company: st.company, pots: mine.length, paid: mine.reduce((t, r) => t + r.contributed, 0n) };
+  });
+  const maxPots = Math.max(1, ...byStock.map((b) => b.pots));
 
   if (!FACTORY_ADDRESS) {
     return (
@@ -146,17 +155,57 @@ export default function StatsPage() {
       </section>
 
       <div className={`wrap ${s.body}`}>
-        <section className={s.goals} aria-labelledby="goals-title">
-          <h2 id="goals-title">Goals for 12 December 2026</h2>
-          <div className={s.goalGrid}>
-            <Goal label="Pots" value={n} goal={GOALS.pots} />
-            <Goal label="Seats filled" value={seats} goal={GOALS.seats} />
+        <section className={s.saving} aria-labelledby="saving-title">
+          <div className={s.savingHead}>
+            <h2 id="saving-title">What people are saving into</h2>
+            <p>Tap a stock to see its pots.</p>
           </div>
+          <ul className={s.stockBars}>
+            {byStock.map((b, i) => (
+              <li key={b.ticker}>
+                <button
+                  className={s.stockBar}
+                  data-on={stockFilter === b.ticker}
+                  aria-pressed={stockFilter === b.ticker}
+                  onClick={() => setStockFilter(stockFilter === b.ticker ? null : b.ticker)}
+                >
+                  <span className={s.stockName}>
+                    {b.company}
+                    <span className={s.ticker}>{b.ticker}</span>
+                  </span>
+                  <span className={s.barTrack} aria-hidden="true">
+                    <motion.span
+                      initial={{ width: 0 }}
+                      animate={{ width: `${(b.pots / maxPots) * 100}%` }}
+                      transition={{ duration: 0.9, delay: i * 0.08, ease: "easeOut" }}
+                    />
+                  </span>
+                  <span className={s.stockNums}>
+                    <span>
+                      <strong>{b.pots}</strong> {b.pots === 1 ? "pot" : "pots"}
+                    </span>
+                    <span className={s.paidIn}>{usd(b.paid)} paid in</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section aria-labelledby="pots-title">
           <div className={s.listHead}>
-            <h2 id="pots-title">Every pot</h2>
+            <h2 id="pots-title">
+              {stockFilter ? (
+                <>
+                  Pots paying out in {byStock.find((b) => b.ticker === stockFilter)?.company}{" "}
+                  <button className={s.clear} onClick={() => setStockFilter(null)}>
+                    Show all stocks
+                  </button>
+                </>
+              ) : (
+                "Every pot"
+              )}
+            </h2>
             <div className={s.filters} role="tablist" aria-label="Filter pots">
               {(["all", 0, 1, 2] as Filter[]).map((f) => (
                 <button key={String(f)} role="tab" aria-selected={filter === f} data-on={filter === f} onClick={() => setFilter(f)}>
@@ -217,26 +266,5 @@ export default function StatsPage() {
         </section>
       </div>
     </>
-  );
-}
-
-function Goal({ label, value, goal }: { label: string; value: number; goal: number }) {
-  const pct = Math.min(100, (value / goal) * 100);
-  return (
-    <div className={s.goal}>
-      <div className={s.goalRow}>
-        <span className={s.goalLabel}>{label}</span>
-        <span className={s.goalNums}>
-          <strong>
-            <CountUp value={value} />
-          </strong>{" "}
-          of {goal}
-        </span>
-      </div>
-      <div className={s.goalBar} role="progressbar" aria-valuenow={value} aria-valuemax={goal} aria-label={`${label} goal`}>
-        <motion.span initial={{ width: 0 }} animate={{ width: `${Math.max(pct, value > 0 ? 2 : 0)}%` }} transition={{ duration: 1, ease: "easeOut" }} />
-      </div>
-      <p className={s.goalLeft}>{value >= goal ? "Goal reached 🎉" : `${goal - value} to go`}</p>
-    </div>
   );
 }
