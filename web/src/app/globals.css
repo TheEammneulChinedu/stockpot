@@ -1,18 +1,26 @@
 :root {
-  /* Stockpot palette — cool, icy, Base-adjacent */
-  --glacier: #eef4ff; /* page */
-  --glacier-2: #e2ecff; /* recessed surfaces */
+  /*
+   * Stockpot palette, from Coolors: Bright Snow #fcfafa, Silver #c8d3d5, Powder Blue #a4b8c4,
+   * Slate Grey #6e8387, Jade Green #0cca4a. Ink and text shades are deepened from Slate Grey and
+   * Jade so text stays readable (WCAG AA); Jade itself is used for fills with dark text on top.
+   */
+  --glacier: #fcfafa; /* page: Bright Snow */
+  --glacier-2: #eef2f3; /* recessed surfaces: Silver, lightened */
   --snow: #ffffff;
-  --harbor: #0b1f4b; /* ink */
-  --harbor-2: #4a5b85; /* secondary ink */
-  --harbor-3: #8796b8; /* tertiary / hairlines on light */
-  --cobalt: #2350ff; /* primary, money you can take */
-  --cobalt-deep: #1636c7;
-  --lagoon: #12b5c9; /* contributions flowing in */
-  --frost: #bfe3ff; /* locked collateral */
-  --frost-edge: #7cc4f5;
-  --iris: #7b6cff; /* the collector / stock */
-  --line: rgba(11, 31, 75, 0.12);
+  --harbor: #172224; /* ink: Slate Grey, deepened */
+  --harbor-2: #4b5d61; /* secondary ink */
+  --harbor-3: #a4b8c4; /* tertiary / hairlines: Powder Blue */
+  --cobalt: #0cca4a; /* primary fill: Jade Green */
+  --cobalt-deep: #0ab140; /* primary fill, hover */
+  --on-cobalt: #08200f; /* text on Jade */
+  --cobalt-text: #077a2f; /* Jade as text on light backgrounds */
+  --jade-display: #089638; /* Jade for large headline text */
+  --lagoon: #6e8387; /* contributions flowing in: Slate Grey */
+  --frost: #c8d3d5; /* locked collateral: Silver */
+  --frost-edge: #a4b8c4; /* Powder Blue */
+  --iris: #26383c; /* the collector / stock */
+  --on-iris: #ffffff;
+  --line: rgba(23, 34, 36, 0.12);
 
   --font-display: "Unbounded Variable", "Unbounded", system-ui, sans-serif;
   --font-body: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
@@ -83,7 +91,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--cobalt);
+  outline: 3px solid var(--cobalt-text);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -108,12 +116,16 @@ button {
   cursor: pointer;
   transition: background-color 0.15s, transform 0.15s, border-color 0.15s;
 }
+.btn-sm {
+  min-height: 40px;
+  padding: 0 16px;
+}
 .btn:active {
   transform: translateY(1px);
 }
 .btn-primary {
   background: var(--cobalt);
-  color: var(--snow);
+  color: var(--on-cobalt);
 }
 .btn-primary:hover {
   background: var(--cobalt-deep);
@@ -124,8 +136,17 @@ button {
   color: var(--harbor);
 }
 .btn-ghost:hover {
-  border-color: var(--harbor-3);
+  border-color: var(--cobalt-text);
+  color: var(--cobalt-text);
   background: var(--snow);
+}
+/* For dark sections: white button, primary text. */
+.btn-inverse {
+  background: var(--harbor);
+  color: var(--snow);
+}
+.btn-inverse:hover {
+  background: var(--iris);
 }
 .btn:disabled {
   opacity: 0.5;

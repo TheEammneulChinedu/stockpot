@@ -134,7 +134,7 @@ export function PotWheel() {
           <defs>
             <radialGradient id="pw-ice" cx="50%" cy="45%" r="60%">
               <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="100%" stopColor="#dcebff" />
+              <stop offset="100%" stopColor="var(--glacier-2)" />
             </radialGradient>
             <pattern id="pw-frost" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
               <rect width="6" height="6" fill="var(--frost)" />
@@ -216,7 +216,7 @@ export function PotWheel() {
                 />
                 <circle
                   r={SEAT}
-                  fill={isCollector ? "#ebe8ff" : "var(--snow)"}
+                  fill={isCollector ? "var(--glacier-2)" : "var(--snow)"}
                   stroke={m.skipNext ? "var(--harbor-3)" : isCollector ? "var(--iris)" : "var(--frost-edge)"}
                   strokeWidth={isCollector ? 2 : 1.25}
                   strokeDasharray={m.skipNext ? "4 4" : undefined}

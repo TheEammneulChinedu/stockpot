@@ -1,6 +1,6 @@
 .section {
   padding: clamp(72px, 10vw, 128px) 0;
-  background: linear-gradient(180deg, var(--glacier) 0%, #e3eeff 100%);
+  background: linear-gradient(180deg, var(--glacier) 0%, var(--glacier-2) 100%);
   border-top: 1px solid var(--line);
 }
 .grid {
@@ -32,7 +32,7 @@
   border-radius: var(--radius-l);
   padding: clamp(22px, 3vw, 34px);
   border: 1px solid var(--line);
-  box-shadow: 0 30px 60px -40px rgba(35, 80, 255, 0.45);
+  box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--harbor) 35%, transparent);
   display: grid;
   gap: 26px;
 }
@@ -58,12 +58,14 @@
   transition: background-color 0.15s, color 0.15s;
 }
 .turns button:hover {
-  border-color: var(--iris);
+  border-color: var(--cobalt-text);
+  color: var(--cobalt-text);
 }
-.turns button[data-on="true"] {
-  background: var(--iris);
-  border-color: var(--iris);
-  color: #fff;
+.turns button[data-on="true"],
+.turns button[data-on="true"]:hover {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: var(--on-cobalt);
 }
 .turnLabel {
   color: var(--harbor);
@@ -90,10 +92,10 @@
 }
 .free {
   background: var(--cobalt);
-  color: #fff;
+  color: var(--on-cobalt);
 }
 .locked {
-  background: repeating-linear-gradient(125deg, var(--frost) 0 7px, #e9f5ff 7px 10px);
+  background: repeating-linear-gradient(125deg, var(--frost) 0 7px, var(--glacier-2) 7px 10px);
   color: var(--harbor);
   justify-content: flex-end;
 }
@@ -125,7 +127,7 @@
 }
 .ice {
   width: 100%;
-  background: repeating-linear-gradient(125deg, var(--frost) 0 7px, #e9f5ff 7px 10px);
+  background: repeating-linear-gradient(125deg, var(--frost) 0 7px, var(--glacier-2) 7px 10px);
   border-top: 2px solid var(--frost-edge);
 }
 .paying {

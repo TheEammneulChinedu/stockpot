@@ -11,11 +11,11 @@ const STEPS = [
   },
   {
     title: "Drop the link in your group",
-    body: "Share it on WhatsApp, X or the Base app. Members join with a passkey. No seed phrase, no gas.",
+    body: "Share it on WhatsApp or X. Friends open it in their wallet app (Trust, MetaMask, OKX, Bitget) and take the next seat.",
   },
   {
-    title: "Pay without thinking about it",
-    body: "One approval covers every round. Contributions are collected each weekday while US markets are open.",
+    title: "Pay each round",
+    body: "Tap Pay once a round, daily or weekly. When everyone has paid, the round settles within minutes on a weekday.",
   },
   {
     title: "Collect your turn",
@@ -42,7 +42,7 @@ const FAQ = [
   },
   {
     q: "What does it cost?",
-    a: "Nothing during the beta. You pay the swap's normal trading cost, and the pot refuses any trade more than 1% worse than the Chainlink reference price.",
+    a: "No Stockpot fee during the beta. You pay a few cents of Base network fees when you join and pay, plus the swap's normal trading cost, and the pot refuses any trade more than 1% worse than the Chainlink reference price.",
   },
   {
     q: "Can the stock go down?",
@@ -56,7 +56,7 @@ export default function Home() {
       <section className={s.hero} aria-labelledby="hero-title">
         <div className={`wrap ${s.heroTop}`}>
           <h1 id="hero-title" className={s.headline}>
-            Your ajo, paid out in real stocks.
+            Your ajo, <span className={s.headlineAccent}>paid out in real stocks.</span>
           </h1>
           <div className={s.heroAside}>
             <p className={s.lede}>
@@ -97,8 +97,8 @@ export default function Home() {
             ))}
           </ol>
           <p className={s.aside}>
-            Sprint pots run one round per weekday, so a 5-person pot finishes in a week. Ajo, esusu, susu, chama, tanda,
-            tontine, stokvel: same circle, new payout.
+            A daily 5-person pot finishes in about a week. Ajo, esusu, susu, chama, tanda, tontine, stokvel: same circle,
+            new payout.
           </p>
         </div>
       </section>
@@ -124,7 +124,7 @@ export default function Home() {
       <section className={s.cta} aria-labelledby="cta-title">
         <div className={`wrap ${s.ctaRow}`}>
           <h2 id="cta-title">Whose turn is it this week?</h2>
-          <Link href="/start" className={`btn ${s.ctaBtn}`}>
+          <Link href="/start" className={`btn btn-inverse ${s.ctaBtn}`}>
             Start a pot
           </Link>
         </div>

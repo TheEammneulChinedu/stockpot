@@ -1,7 +1,7 @@
 .section {
   padding: 56px 0;
   background: var(--harbor);
-  color: #dfe8ff;
+  color: #e4ebec;
 }
 .row {
   display: grid;
@@ -25,7 +25,7 @@
   gap: 8px;
   margin: 0;
   font-size: var(--t-sm);
-  color: #dfe8ff;
+  color: #e4ebec;
 }
 .dotLive,
 .dotClosed {
@@ -34,18 +34,18 @@
   border-radius: 50%;
 }
 .dotLive {
-  background: #3ee08f;
+  background: #0cca4a;
   animation: pulse 2s ease-out infinite;
 }
 .dotClosed {
-  background: #a9bce6;
+  background: #a4b8c4;
 }
 @keyframes pulse {
   from {
-    box-shadow: 0 0 0 0 rgba(62, 224, 143, 0.6);
+    box-shadow: 0 0 0 0 rgba(12, 202, 74, 0.6);
   }
   to {
-    box-shadow: 0 0 0 8px rgba(62, 224, 143, 0);
+    box-shadow: 0 0 0 8px rgba(12, 202, 74, 0);
   }
 }
 
@@ -58,7 +58,7 @@
   gap: 10px;
 }
 .item {
-  --tint: 191, 227, 255;
+  --tint: 200, 211, 213;
   position: relative;
   padding: 16px 16px 12px;
   display: grid;
@@ -73,7 +73,7 @@
   border-color: rgba(var(--tint), 0.4);
 }
 .itemUp {
-  --tint: 62, 224, 143;
+  --tint: 12, 202, 74;
 }
 .itemDown {
   --tint: 255, 107, 107;
@@ -110,16 +110,16 @@
   white-space: nowrap;
 }
 .badgeUp {
-  color: #3ee08f;
-  background: rgba(62, 224, 143, 0.14);
+  color: #0cca4a;
+  background: rgba(12, 202, 74, 0.14);
 }
 .badgeDown {
   color: #ff7b7b;
   background: rgba(255, 107, 107, 0.14);
 }
 .badgeFlat {
-  color: #a9bce6;
-  background: rgba(169, 188, 230, 0.12);
+  color: #a4b8c4;
+  background: rgba(164, 184, 196, 0.12);
 }
 .arrow {
   width: 11px;
@@ -168,8 +168,8 @@
   margin-left: -4px;
 }
 .up {
-  background: rgba(62, 224, 143, 0.2);
-  color: #7ff0b6;
+  background: rgba(12, 202, 74, 0.2);
+  color: #5fe38b;
 }
 .down {
   background: rgba(255, 107, 107, 0.2);
@@ -178,7 +178,7 @@
 .loading {
   font-family: inherit;
   font-size: var(--t-xs);
-  color: #a9bce6;
+  color: #a4b8c4;
 }
 
 .spark,
@@ -190,10 +190,10 @@
 .spark {
   display: block;
   overflow: visible;
-  color: #a9bce6;
+  color: #a4b8c4;
 }
 .sparkUp {
-  color: #3ee08f;
+  color: #0cca4a;
 }
 .sparkDown {
   color: #ff7b7b;
@@ -224,7 +224,7 @@
 
 .note {
   font-size: var(--t-xs);
-  color: #a9bce6;
+  color: #a4b8c4;
 }
 
 @media (prefers-reduced-motion: reduce) {

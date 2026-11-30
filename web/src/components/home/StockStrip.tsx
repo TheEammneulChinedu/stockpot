@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePublicClient, useReadContracts } from "wagmi";
 import type { Address } from "viem";
-import { LAUNCH_STOCKS } from "@/lib/stocks";
+import { PAYOUT_CHOICES } from "@/lib/stocks";
 import { feedAbi, loadDayMoves, sessionStart, type DayMove } from "@/lib/marketHistory";
 import s from "./StockStrip.module.css";
 
@@ -38,7 +38,8 @@ const multiplierAbi = [
   { type: "function", name: "multiplier", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
 ] as const;
 
-const stocks = LAUNCH_STOCKS.filter((st) => FEEDS[st.ticker] && TOKENS[st.ticker]);
+// Only the stocks a pot can pay out in, so the strip matches the Start a pot page.
+const stocks = PAYOUT_CHOICES.filter((st) => FEEDS[st.ticker] && TOKENS[st.ticker]);
 const feedList = stocks.map((st) => FEEDS[st.ticker]);
 
 const contracts = stocks.flatMap((st) => [

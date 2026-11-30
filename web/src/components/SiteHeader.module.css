@@ -19,34 +19,31 @@
 .nav {
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: 24px;
   font-size: var(--t-sm);
   font-weight: 500;
 }
-.nav > a {
+/* Every text link in the bar looks and behaves the same; the current page is underlined. */
+.link {
   white-space: nowrap;
   text-decoration: none;
   color: var(--harbor-2);
+  padding: 6px 0;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
 }
-.nav > a:hover {
+.link:hover {
+  color: var(--cobalt-text);
+}
+.link[aria-current="page"] {
   color: var(--harbor);
-}
-.nav > .mine {
-  color: var(--harbor);
-  font-weight: 600;
-}
-.nav > .start {
-  color: var(--cobalt);
-  font-weight: 600;
+  border-bottom-color: var(--cobalt);
 }
 @media (max-width: 760px) {
-  .nav > a:not(.start):not(.mine) {
-    display: none;
-  }
-  .nav > .hideOnPhone {
+  .wide {
     display: none;
   }
   .nav {
-    gap: 14px;
+    gap: 12px;
   }
 }

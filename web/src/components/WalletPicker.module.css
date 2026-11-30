@@ -81,7 +81,8 @@
   color: #0f8a55;
 }
 .base {
-  background: var(--cobalt);
+  background: #0052ff; /* Base's own brand blue for the Base Account mark */
+  color: #fff;
 }
 .text {
   display: grid;

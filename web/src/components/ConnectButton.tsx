@@ -12,8 +12,8 @@ export function ConnectButton({ label = "Sign in" }: { label?: string }) {
   if (isConnected && address) {
     return (
       <button
-        className="btn btn-ghost"
-        style={{ minHeight: 40, whiteSpace: "nowrap" }}
+        className="btn btn-ghost btn-sm"
+        style={{ whiteSpace: "nowrap" }}
         onClick={() => disconnect()}
         title="Sign out"
       >
@@ -23,7 +23,7 @@ export function ConnectButton({ label = "Sign in" }: { label?: string }) {
   }
   return (
     <>
-      <button className="btn btn-ghost" style={{ minHeight: 40 }} onClick={() => setOpen(true)}>
+      <button className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>
         {label}
       </button>
       <WalletPicker open={open} onClose={() => setOpen(false)} onReopen={() => setOpen(true)} />

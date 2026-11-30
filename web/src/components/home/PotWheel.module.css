@@ -176,12 +176,14 @@
   transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 }
 .tickerOpt:hover {
-  border-color: var(--iris);
+  border-color: var(--cobalt-text);
+  color: var(--cobalt-text);
 }
-.tickerOpt[data-on="true"] {
-  background: var(--iris);
-  border-color: var(--iris);
-  color: #fff;
+.tickerOpt[data-on="true"],
+.tickerOpt[data-on="true"]:hover {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: var(--on-cobalt);
 }
 .tickerOpt:focus-within {
   outline: 3px solid var(--cobalt);
