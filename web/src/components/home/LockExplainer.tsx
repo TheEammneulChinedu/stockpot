@@ -100,7 +100,11 @@ export function LockExplainer() {
           </p>
         </div>
 
-        <div className={s.demo}>
+        <div className={s.demo} aria-labelledby="lock-sim-title">
+          <div className={s.demoHead}>
+            <h3 id="lock-sim-title">Try it: what happens if you skip?</h3>
+            <p>Pick when you collect, then skip a round or two and watch your stock.</p>
+          </div>
           <div className={s.block}>
             <p className={s.label} id="lock-turn">
               1. Pick when you collect <span>(5 people, {money(C)} a round)</span>
