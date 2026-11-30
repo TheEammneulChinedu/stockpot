@@ -35,7 +35,8 @@
 .link:hover {
   color: var(--cobalt-text);
 }
-.link[aria-current="page"] {
+.link[aria-current="page"],
+.link[aria-current="location"] {
   color: var(--harbor);
   border-bottom-color: var(--cobalt);
 }
