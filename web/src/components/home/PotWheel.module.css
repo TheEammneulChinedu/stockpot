@@ -1,8 +1,8 @@
 .root {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(24px, 4vw, 56px);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  gap: clamp(20px, 3vw, 40px);
+  align-items: center;
 }
 
 .stage {
@@ -11,7 +11,7 @@
 .svg {
   display: block;
   width: 100%;
-  max-width: 560px;
+  max-width: 430px;
   height: auto;
   margin-inline: auto;
   overflow: visible;
@@ -70,7 +70,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px 20px;
-  margin: 10px 0 0;
+  margin: 4px 0 0;
   padding: 0;
   list-style: none;
   font-size: var(--t-xs);
@@ -208,17 +208,13 @@
   display: grid;
   gap: 10px;
 }
-@media (min-width: 901px) {
-  .log {
-    min-height: 160px;
-  }
+.log {
+  max-height: 240px;
+  overflow-y: auto;
 }
 .logEmpty {
   color: var(--harbor-2);
   font-size: var(--t-sm);
-  padding: 16px 18px;
-  border-radius: var(--radius-m);
-  border: 1px dashed var(--frost-edge);
 }
 .logItem {
   overflow: hidden;

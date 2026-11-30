@@ -55,6 +55,8 @@
 }
 
 .demo {
+  /* Narrower than the page so the wheel and its controls sit together in the middle. */
+  width: min(960px, 100% - 40px);
   margin-top: clamp(36px, 5vw, 64px);
   padding: clamp(20px, 3.5vw, 44px);
   border-radius: 36px;

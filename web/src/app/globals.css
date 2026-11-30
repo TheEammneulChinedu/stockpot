@@ -153,6 +153,13 @@ button {
   cursor: not-allowed;
 }
 
+/* On the narrowest phones the header keeps the logo mark and drops the word, so buttons never collide. */
+@media (max-width: 420px) {
+  .wordmark-text {
+    display: none;
+  }
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

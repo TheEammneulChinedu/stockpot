@@ -1,98 +1,182 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useState } from "react";
-import { lockFor, money } from "@/lib/potMath";
+import { useMemo, useState } from "react";
+import { LOCK_BUFFER } from "@/lib/potMath";
 import s from "./LockExplainer.module.css";
 
+/**
+ * Follow one member's payout through a 5-person, $5-a-round pot. Same rules as Pot.sol, in dollars at
+ * a constant price: at your turn, 1.25 x what you still owe stays frozen (never more than the payout).
+ * Each later round you pay unfreezes an equal share; a round you skip is paid from the frozen stock.
+ */
 const N = 5;
 const C = 5;
 const POT = N * C;
-const BAR_H = 132;
+
+type Step = { round: number; kind: "before" | "collect" | "paid" | "skipped"; wallet: number; frozen: number; moved: number; text: string };
+
+const money = (v: number) => `$${(Math.round(v * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+function simulate(turn: number, skips: Set<number>): Step[] {
+  const steps: Step[] = [];
+  let wallet = 0;
+  let frozen = 0;
+  let left = 0;
+  for (let r = 0; r < N; r++) {
+    if (r < turn) {
+      steps.push({ round: r, kind: "before", wallet, frozen, moved: 0, text: `You pay ${money(C)} in. Someone else collects this round.` });
+    } else if (r === turn) {
+      const owe = C * (N - 1 - turn);
+      frozen = Math.min(POT, owe * LOCK_BUFFER);
+      wallet = POT - frozen;
+      left = N - 1 - turn;
+      steps.push({
+        round: r,
+        kind: "collect",
+        wallet,
+        frozen,
+        moved: 0,
+        text:
+          owe === 0
+            ? `You collect the whole ${money(POT)} as stock. You've already paid every round, so none of it is frozen.`
+            : `You collect the whole ${money(POT)} as stock. You still owe ${money(owe)}, so ${money(frozen)} (1.25 × ${money(owe)}${frozen === POT ? ", capped at your payout" : ""}) stays frozen in the pot.${wallet > 0 ? ` ${money(wallet)} is yours right away.` : ""}`,
+      });
+    } else if (skips.has(r)) {
+      const taken = Math.min(C, frozen);
+      frozen -= taken;
+      left -= 1;
+      steps.push({ round: r, kind: "skipped", wallet, frozen, moved: taken, text: `You skip. ${money(taken)} of your frozen stock pays this round's collector instead, so they're never short.` });
+    } else {
+      const unfreeze = left > 0 ? frozen / left : 0;
+      frozen -= unfreeze;
+      wallet += unfreeze;
+      left -= 1;
+      steps.push({ round: r, kind: "paid", wallet, frozen, moved: unfreeze, text: `You pay ${money(C)}, so ${money(unfreeze)} of your stock unfreezes and moves to your wallet.` });
+    }
+  }
+  return steps;
+}
 
 export function LockExplainer() {
-  const [turn, setTurn] = useState(0); // 0-based round you collect in
-  const locked = lockFor(turn, N, C);
-  const free = POT - locked;
-  const remaining = N - 1 - turn;
-  const tranche = remaining > 0 ? locked / remaining : 0;
-  const frozenAfter = (j: number) => (j < turn ? null : j === N - 1 ? 0 : locked - tranche * (j - turn));
+  const [turn, setTurn] = useState(0);
+  const [skips, setSkips] = useState<Set<number>>(new Set());
+  const [at, setAt] = useState(0); // which round is showing
+
+  const steps = useMemo(() => simulate(turn, skips), [turn, skips]);
+  const now = steps[at];
+  const done = at === N - 1;
+  const kept = steps[N - 1].wallet;
+  const lost = POT - kept;
+
+  function pickTurn(t: number) {
+    setTurn(t);
+    setSkips(new Set());
+    setAt(t);
+  }
+  function toggleSkip(r: number) {
+    const next = new Set(skips);
+    if (next.has(r)) next.delete(r);
+    else next.add(r);
+    setSkips(next);
+    setAt(r);
+  }
 
   return (
     <section className={s.section} id="lock" aria-labelledby="lock-title">
       <div className={`wrap ${s.grid}`}>
         <div className={s.copy}>
-          <h2 id="lock-title">The stock you collect is your collateral.</h2>
+          <h2 id="lock-title">Nobody can collect and disappear.</h2>
           <p>
-            In a normal ajo, the risk is someone collecting early and then disappearing. In Stockpot, part of your
-            payout stays frozen in the pot until you have paid in everything you owe.
+            In a normal ajo, the risk is someone collecting early, then not paying. In Stockpot, part of your payout
+            stays frozen in the pot until you&apos;ve paid everything you owe.
           </p>
           <p>
-            Each payment you make melts a slice of it. If you skip a round after collecting, that round&apos;s
-            collector gets your frozen stock instead. Nobody has to chase anyone.
+            Every round you pay, a share unfreezes into your wallet. Skip one, and your frozen stock pays that
+            round&apos;s collector instead. Nobody has to chase anyone.
           </p>
           <p className={s.small}>
-            Frozen amount = what you still owe × 1.25, so a price dip doesn&apos;t leave the pot short. It can never be
-            more than your payout.
+            Why 1.25×? The extra quarter covers the stock price falling up to 20% while it&apos;s frozen.
           </p>
         </div>
 
         <div className={s.demo}>
-          <div className={s.demoHead}>
-            <p>
-              A pot of {N} people, {money(C)} each round
+          <div className={s.block}>
+            <p className={s.label} id="lock-turn">
+              1. Pick when you collect <span>(5 people, {money(C)} a round)</span>
             </p>
-            <div className={s.turns} role="radiogroup" aria-label="Round you collect in">
+            <div className={s.turns} role="radiogroup" aria-labelledby="lock-turn">
               {Array.from({ length: N }, (_, i) => (
-                <button
-                  key={i}
-                  role="radio"
-                  aria-checked={turn === i}
-                  data-on={turn === i}
-                  onClick={() => setTurn(i)}
-                >
+                <button key={i} role="radio" aria-checked={turn === i} data-on={turn === i} onClick={() => pickTurn(i)}>
+                  <span className={s.long}>Round </span>
                   {i + 1}
                 </button>
               ))}
             </div>
-            <p className={s.turnLabel}>You collect in round {turn + 1}</p>
           </div>
 
-          <div className={s.payout} aria-label={`Payout ${money(POT)}: ${money(free)} withdrawable now, ${money(locked)} frozen`}>
-            <motion.div className={s.free} style={{ paddingInline: free > 0 ? 14 : 0 }} animate={{ flexGrow: free }} initial={false} transition={{ type: "spring", stiffness: 140, damping: 20 }}>
-              {free > 0 && <span>{money(free)} yours now</span>}
-            </motion.div>
-            <motion.div className={s.locked} style={{ paddingInline: locked > 0 ? 14 : 0, borderLeft: free > 0 && locked > 0 ? "3px solid var(--snow)" : "none" }} animate={{ flexGrow: locked }} initial={false} transition={{ type: "spring", stiffness: 140, damping: 20 }}>
-              {locked > 0 && <span>{money(locked)} frozen</span>}
-            </motion.div>
-          </div>
-
-          <div className={s.thaw}>
-            <p className={s.thawTitle}>Still frozen after each round</p>
-            <div className={s.cols}>
-              {Array.from({ length: N }, (_, j) => {
-                const v = frozenAfter(j);
-                return (
-                  <div key={j} className={s.col}>
-                    <div className={s.well} style={{ height: BAR_H }}>
-                      {v === null ? (
-                        <span className={s.paying}>paying in</span>
-                      ) : (
-                        <motion.div
-                          className={s.ice}
-                          initial={false}
-                          animate={{ height: (v / POT) * BAR_H }}
-                          transition={{ type: "spring", stiffness: 120, damping: 18 }}
-                        />
-                      )}
-                    </div>
-                    <span className={s.colValue}>{v === null ? "" : money(v)}</span>
-                    <span className={s.colRound} data-you={j === turn}>
-                      {j === turn ? "You collect" : `Round ${j + 1}`}
+          <div className={s.block}>
+            <p className={s.label} id="lock-rounds">
+              2. Step through the rounds{turn < N - 1 && <span> (try skipping a payment)</span>}
+            </p>
+            <ol className={s.timeline} aria-labelledby="lock-rounds">
+              {steps.map((st) => (
+                <li key={st.round} data-active={st.round === at} data-kind={st.kind}>
+                  <button className={s.roundBtn} onClick={() => setAt(st.round)} aria-current={st.round === at ? "step" : undefined}>
+                    <span className={s.roundNum}>
+                      <span className={s.long}>Round </span>
+                      {st.round + 1}
                     </span>
-                  </div>
-                );
-              })}
+                    <span className={s.roundKind}>
+                      {st.kind === "before" ? "You pay" : st.kind === "collect" ? "You collect" : st.kind === "paid" ? "You pay" : "You skip"}
+                    </span>
+                  </button>
+                  {st.round > turn && (
+                    <button className={s.skipBtn} data-skip={st.kind === "skipped"} onClick={() => toggleSkip(st.round)} aria-label={`Round ${st.round + 1}: ${st.kind === "skipped" ? "pay instead" : "skip this payment"}`}>
+                      {st.kind === "skipped" ? "Undo skip" : "Skip"}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className={s.state} aria-live="polite">
+            <div className={s.figures}>
+              <div>
+                <span className={s.figLabel}>In your wallet</span>
+                <span className={s.figValue} data-tone="wallet">
+                  {money(now.wallet)}
+                </span>
+              </div>
+              <div>
+                <span className={s.figLabel}>Frozen in the pot</span>
+                <span className={s.figValue} data-tone="frozen">
+                  {money(now.frozen)}
+                </span>
+              </div>
+            </div>
+            <div className={s.bar} aria-hidden="true">
+              <motion.div className={s.barWallet} initial={false} animate={{ width: `${(now.wallet / POT) * 100}%` }} transition={{ type: "spring", stiffness: 140, damping: 22 }} />
+              <motion.div className={s.barFrozen} initial={false} animate={{ width: `${(now.frozen / POT) * 100}%` }} transition={{ type: "spring", stiffness: 140, damping: 22 }} />
+            </div>
+            <p className={s.caption}>
+              <strong>Round {at + 1}:</strong> {now.text}
+            </p>
+            {done && turn < N - 1 && (
+              <p className={s.result}>
+                {lost === 0
+                  ? `You paid every round: all ${money(POT)} of stock is yours.`
+                  : `You kept ${money(kept)} of stock. ${money(lost)} covered the ${skips.size === 1 ? "round" : "rounds"} you skipped, so everyone else still got paid in full.`}
+              </p>
+            )}
+            <div className={s.nav}>
+              <button className="btn btn-ghost btn-sm" onClick={() => setAt(Math.max(0, at - 1))} disabled={at === 0}>
+                Previous round
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={() => setAt(done ? 0 : at + 1)}>
+                {done ? "Start again" : "Next round"}
+              </button>
             </div>
           </div>
         </div>

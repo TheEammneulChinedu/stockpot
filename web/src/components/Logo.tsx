@@ -19,7 +19,7 @@ export function Wordmark() {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
       <LogoMark />
-      <span style={{ fontFamily: "var(--font-display)", fontWeight: 650, fontSize: 19, letterSpacing: "-0.02em" }}>
+      <span className="wordmark-text" style={{ fontFamily: "var(--font-display)", fontWeight: 650, fontSize: 19, letterSpacing: "-0.02em" }}>
         stockpot
       </span>
     </span>

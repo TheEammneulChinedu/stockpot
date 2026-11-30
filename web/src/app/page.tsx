@@ -1,27 +1,10 @@
 import Link from "next/link";
 import { PotWheel } from "@/components/home/PotWheel";
 import { LockExplainer } from "@/components/home/LockExplainer";
+import { HowItRuns } from "@/components/home/HowItRuns";
 import { StockStrip } from "@/components/home/StockStrip";
 import s from "./page.module.css";
 
-const STEPS = [
-  {
-    title: "Start a pot",
-    body: "Pick 3 to 10 people, an amount from $1 to $25, and the stock it pays out in. You collect first.",
-  },
-  {
-    title: "Drop the link in your group",
-    body: "Share it on WhatsApp or X. Friends open it in their wallet app (Trust, MetaMask, OKX, Bitget) and take the next seat.",
-  },
-  {
-    title: "Pay each round",
-    body: "Tap Pay once a round, daily or weekly. When everyone has paid, the round settles within minutes on a weekday.",
-  },
-  {
-    title: "Collect your turn",
-    body: "The pot buys the stock at a fair price and it lands in your wallet, with part frozen until you finish paying.",
-  },
-];
 
 const FAQ = [
   {
@@ -85,20 +68,10 @@ export default function Home() {
           <h2 id="how-title" className={s.sectionTitle}>
             How a pot runs
           </h2>
-          <ol className={s.steps}>
-            {STEPS.map((st, i) => (
-              <li key={st.title} className={s.step}>
-                <span className={s.stepNum} aria-hidden="true">
-                  {i + 1}
-                </span>
-                <h3>{st.title}</h3>
-                <p>{st.body}</p>
-              </li>
-            ))}
-          </ol>
+          <HowItRuns />
           <p className={s.aside}>
-            A daily 5-person pot finishes in about a week. Ajo, esusu, susu, chama, tanda, tontine, stokvel: same circle,
-            new payout.
+            You may know it as ajo or esusu in Nigeria, susu in Ghana, chama in Kenya, stokvel in South Africa or tanda in
+            Mexico: friends saving together and taking turns to collect. Stockpot is the same circle, paid out in stocks.
           </p>
         </div>
       </section>
