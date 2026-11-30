@@ -7,6 +7,11 @@ on:
     - cron: "*/10 * * * 1-5" # every 10 minutes, Monday to Friday (UTC)
   workflow_dispatch:
 
+# Never run two ticks at once (cron-job.org and GitHub's own timer can overlap).
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+
 jobs:
   tick:
     runs-on: ubuntu-latest
