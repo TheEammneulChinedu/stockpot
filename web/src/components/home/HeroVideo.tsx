@@ -38,6 +38,7 @@ export function HeroVideo() {
     <>
       <div className={s.media} aria-hidden="true">
         <video ref={ref} className={s.video} muted loop playsInline preload="auto" poster="/media/hero-poster.jpg">
+          <source src="/media/hero.webm" type="video/webm" />
           <source src="/media/hero.mp4" type="video/mp4" />
         </video>
         <div className={s.shade} />
