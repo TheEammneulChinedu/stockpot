@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PotWheel } from "@/components/home/PotWheel";
 import { LockExplainer } from "@/components/home/LockExplainer";
+import { HeroVideo } from "@/components/home/HeroVideo";
 import { HowItRuns } from "@/components/home/HowItRuns";
 import { StockStrip } from "@/components/home/StockStrip";
 import s from "./page.module.css";
@@ -37,7 +38,9 @@ export default function Home() {
   return (
     <>
       <section className={s.hero} aria-labelledby="hero-title">
-        <div className={`wrap ${s.heroTop}`}>
+        <div className={s.stage}>
+          <HeroVideo />
+          <div className={`wrap ${s.heroTop}`}>
           <h1 id="hero-title" className={s.headline}>
             Your ajo, <span className={s.headlineAccent}>paid out in real stocks.</span>
           </h1>
@@ -50,10 +53,11 @@ export default function Home() {
               <Link href="/start" className="btn btn-primary">
                 Start a pot
               </Link>
-              <a href="#lock" className="btn btn-ghost">
+              <a href="#lock" className={`btn ${s.ghostLight}`}>
                 How the lock works
               </a>
             </div>
+          </div>
           </div>
         </div>
         <div className={`wrap ${s.demo}`}>
