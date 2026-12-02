@@ -1,0 +1,52 @@
+.media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--harbor);
+}
+.video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+  display: block;
+}
+/* Darkens the footage so white text always reads: heaviest bottom-left, where the words sit. */
+.shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgba(23, 34, 36, 0.95) 0%, rgba(23, 34, 36, 0.74) 50%, rgba(23, 34, 36, 0.52) 100%),
+    linear-gradient(to right, rgba(23, 34, 36, 0.35) 0%, rgba(23, 34, 36, 0) 60%);
+}
+.toggle {
+  position: absolute;
+  right: clamp(14px, 3vw, 28px);
+  top: clamp(14px, 3vw, 28px);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(23, 34, 36, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.toggle:hover {
+  background: rgba(23, 34, 36, 0.7);
+}
+.toggle:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  /* Text covers more of the frame on phones, so darken more evenly. */
+  .shade {
+    background: linear-gradient(to top, rgba(23, 34, 36, 0.95) 0%, rgba(23, 34, 36, 0.72) 55%, rgba(23, 34, 36, 0.5) 100%);
+  }
+}
