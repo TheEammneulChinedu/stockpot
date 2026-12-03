@@ -8,41 +8,73 @@ import s from "./HeroVideo.module.css";
  * then a live market board. Muted, with a pause button. People who prefer reduced motion get the
  * still first frame instead.
  */
+// React drops the `muted` attribute from server-rendered HTML, and iPhone Safari only autoplays
+// videos that are muted in the HTML itself. So the tag is written as raw HTML.
+const VIDEO_HTML =
+  '<video class="__CLS__" autoplay muted loop playsinline webkit-playsinline preload="auto" poster="/media/hero-poster.jpg" disablepictureinpicture disableremoteplayback>' +
+  '<source src="/media/hero.mp4" type="video/mp4"></video>';
+
 export function HeroVideo() {
-  const ref = useRef<HTMLVideoElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(true);
 
+  const video = () => box.current?.querySelector("video") ?? null;
+
   useEffect(() => {
-    const v = ref.current;
+    const v = video();
     if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      v.removeAttribute("autoplay");
       v.pause();
       setPlaying(false);
       return;
     }
-    v.play().catch(() => setPlaying(false));
+
+    const onPlay = () => setPlaying(true);
+    const onPause = () => setPlaying(false);
+    v.addEventListener("playing", onPlay);
+    v.addEventListener("pause", onPause);
+
+    // If the browser still blocks autoplay (for example iPhone Low Power Mode), start on the
+    // visitor's first touch or scroll instead.
+    const kick = () => {
+      v.play().catch(() => {});
+      window.removeEventListener("touchstart", kick);
+      window.removeEventListener("scroll", kick);
+    };
+    v.play().catch(() => {
+      setPlaying(false);
+      window.addEventListener("touchstart", kick, { passive: true, once: true });
+      window.addEventListener("scroll", kick, { passive: true, once: true });
+    });
+
+    return () => {
+      v.removeEventListener("playing", onPlay);
+      v.removeEventListener("pause", onPause);
+      window.removeEventListener("touchstart", kick);
+      window.removeEventListener("scroll", kick);
+    };
   }, []);
 
   const toggle = () => {
-    const v = ref.current;
+    const v = video();
     if (!v) return;
-    if (v.paused) {
-      v.play().then(() => setPlaying(true)).catch(() => {});
-    } else {
-      v.pause();
-      setPlaying(false);
-    }
+    if (v.paused) v.play().catch(() => {});
+    else v.pause();
   };
 
   return (
     <>
-      <div className={s.media} aria-hidden="true">
-        <video ref={ref} className={s.video} muted loop playsInline preload="auto" poster="/media/hero-poster.jpg">
-          <source src="/media/hero.webm" type="video/webm" />
-          <source src="/media/hero.mp4" type="video/mp4" />
-        </video>
-        <div className={s.shade} />
-      </div>
+      <div
+        ref={box}
+        className={s.media}
+        aria-hidden="true"
+        dangerouslySetInnerHTML={{ __html: VIDEO_HTML.replace("__CLS__", s.video) }}
+      />
+      <div className={s.shade} aria-hidden="true" />
       <button type="button" className={s.toggle} onClick={toggle} aria-label={playing ? "Pause background video" : "Play background video"}>
         {playing ? (
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
