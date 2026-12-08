@@ -126,7 +126,13 @@ export function WalletPicker({ open, onClose, onReopen }: Props) {
           <section className={s.group} aria-label="Browser wallets">
             {browserWallets.map((c) => (
               <button key={c.uid} className={s.option} onClick={() => pick(c)} disabled={pending(c)}>
-                {c.icon ? <img src={c.icon} alt="" className={s.icon} /> : <span className={s.iconFallback}>W</span>}
+                {c.icon ? <img src={c.icon} alt="" className={s.icon} /> : <span className={s.iconFallback} aria-hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20">
+                  <rect x="3" y="6" width="18" height="13" rx="3" fill="none" stroke="currentColor" strokeWidth="2" />
+                  <path d="M16 12.5h2" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                  <path d="M6 6l9-3 1.5 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                </svg>
+              </span>}
                 <span className={s.text}>
                   <strong>{c.id === "injected" ? "Browser wallet" : c.name}</strong>
                   <span>{pending(c) ? "Check your wallet…" : "Works everywhere. You tap Pay each round."}</span>
@@ -168,7 +174,13 @@ export function WalletPicker({ open, onClose, onReopen }: Props) {
         {walletConnect && !(env.mobile && browserWallets.length > 0) && (
           <section className={s.group} aria-label="Wallet apps">
             <button className={s.option} onClick={() => pick(walletConnect)}>
-              <span className={s.iconFallback}>W</span>
+<span className={s.iconFallback} aria-hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20">
+                  <rect x="3" y="6" width="18" height="13" rx="3" fill="none" stroke="currentColor" strokeWidth="2" />
+                  <path d="M16 12.5h2" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                  <path d="M6 6l9-3 1.5 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                </svg>
+              </span>
               <span className={s.text}>
                 <strong>{env.mobile ? "Trust Wallet, MetaMask & more" : "Phone wallet (scan a QR code)"}</strong>
                 <span>
@@ -196,10 +208,15 @@ export function WalletPicker({ open, onClose, onReopen }: Props) {
         {baseAccount && (
           <section className={s.group} aria-label="Base Account">
             <button className={s.option} onClick={() => pick(baseAccount)} disabled={pending(baseAccount)}>
-              <span className={`${s.iconFallback} ${s.base}`}>B</span>
+              <span className={`${s.iconFallback} ${s.base}`} aria-hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20">
+                  <circle cx="8.5" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+                  <path d="M12.5 12H21M18 12v3M21 12v2.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </span>
               <span className={s.text}>
                 <strong>Base Account</strong>
-                <span>{pending(baseAccount) ? "Opening…" : "Email or passkey. Adds auto-pay. Needs coinbase.com to load."}</span>
+                <span>{pending(baseAccount) ? "Opening…" : "Sign in with email or a passkey, and turn on auto-pay. If it won\u2019t open, your network may block it: use a wallet app instead."}</span>
               </span>
             </button>
           </section>

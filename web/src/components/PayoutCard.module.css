@@ -1,0 +1,32 @@
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  margin-top: 8px;
+  border-radius: 18px;
+  background: var(--glacier-2, #eef2f3);
+  border: 1px solid var(--line);
+}
+.preview,
+.placeholder {
+  width: 100%;
+  aspect-ratio: 1200 / 630;
+  border-radius: 12px;
+  display: block;
+}
+.placeholder {
+  background: var(--harbor);
+}
+.lead {
+  font-weight: 600;
+  color: var(--harbor);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.note {
+  font-size: var(--t-sm);
+  color: var(--harbor-2);
+}

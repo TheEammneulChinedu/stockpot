@@ -40,7 +40,7 @@ function simulate(turn: number, skips: Set<number>): Step[] {
         text:
           owe === 0
             ? `You collect the whole ${money(POT)} as stock. You've already paid every round, so none of it is frozen.`
-            : `You collect the whole ${money(POT)} as stock. You still owe ${money(owe)}, so ${money(frozen)} (1.25 × ${money(owe)}${frozen === POT ? ", capped at your payout" : ""}) stays frozen in the pot.${wallet > 0 ? ` ${money(wallet)} is yours right away.` : ""}`,
+            : `You collect the whole ${money(POT)} as stock. You still owe ${money(owe)}, so ${money(frozen)} (1.25 × ${money(owe)}${frozen === POT ? ", capped at your payout" : ""}) stays frozen in the pot.${wallet > 0 ? ` ${money(wallet)} is yours right away.` : " Your wallet starts at $0, and the stock moves into it as you pay each remaining round."}`,
       });
     } else if (skips.has(r)) {
       const taken = Math.min(C, frozen);
@@ -107,7 +107,7 @@ export function LockExplainer() {
           </div>
           <div className={s.block}>
             <p className={s.label} id="lock-turn">
-              1. Pick when you collect <span>(5 people, {money(C)} a round)</span>
+              Pick when you collect <span>(5 people, {money(C)} a round)</span>
             </p>
             <div className={s.turns} role="radiogroup" aria-labelledby="lock-turn">
               {Array.from({ length: N }, (_, i) => (
@@ -121,7 +121,7 @@ export function LockExplainer() {
 
           <div className={s.block}>
             <p className={s.label} id="lock-rounds">
-              2. Step through the rounds{turn < N - 1 && <span> (try skipping a payment)</span>}
+              Then step through the rounds{turn < N - 1 && <span> (try skipping a payment)</span>}
             </p>
             <ol className={s.timeline} aria-labelledby="lock-rounds">
               {steps.map((st) => (

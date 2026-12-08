@@ -6,12 +6,19 @@ import { erc20Abi, formatUnits, isAddress, type Address } from "viem";
 import { useAccount, usePublicClient, useReadContract, useReadContracts, useWriteContract } from "wagmi";
 import { requestSpendPermission } from "@base-org/account/spend-permission/browser";
 import { ConnectButton } from "@/components/ConnectButton";
+import { PayoutCard } from "@/components/PayoutCard";
 import { potAbi } from "@/lib/abi/Pot";
 import { inviteText, shortAddr, STATUS, toContractPermission, usd } from "@/lib/pot";
 import { useStockAddresses } from "@/lib/useStockAddresses";
 import { useWallet } from "@/lib/useWallet";
 import { dataSuffix, USDC_ADDRESS } from "@/lib/wagmi";
 import a from "../app.module.css";
+
+/** Wallet scanners flag brand-new contracts; say so before the first approval so nobody panics. */
+const NEW_CONTRACT_NOTE = (amount?: string) =>
+  `Your wallet may show a warning because this pot is a new contract.${
+    amount ? ` You're only approving ${amount}, one round.` : ""
+  } The pot's code is public and verified on Basescan (link below).`;
 
 export default function PotPage() {
   return (
@@ -285,6 +292,7 @@ function PotDetail({ pot, isNew }: { pot: Address; isNew: boolean }) {
               {!isBaseAccount && (
                 <p className={a.help}>You&apos;ll tap Pay once each round. Auto-pay needs a Base Account.</p>
               )}
+              <p className={a.help}>{NEW_CONTRACT_NOTE()}</p>
             </>
           )}
 
@@ -330,6 +338,17 @@ function PotDetail({ pot, isNew }: { pot: Address; isNew: boolean }) {
                   </button>
                 )}
               </div>
+              {status === 1 && !paid[myIndex] && <p className={a.help}>{NEW_CONTRACT_NOTE(usd(contribution))}</p>}
+              {me.collected && name && (
+                <PayoutCard
+                  potName={name}
+                  ticker={ticker}
+                  potUsd={usd(potSize)}
+                  seat={myIndex}
+                  members={list.length}
+                  url={url}
+                />
+              )}
             </>
           )}
 
