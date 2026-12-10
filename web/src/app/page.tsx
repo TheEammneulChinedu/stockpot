@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PotWheel } from "@/components/home/PotWheel";
 import { LockExplainer } from "@/components/home/LockExplainer";
 import { HeroVideo } from "@/components/home/HeroVideo";
+import { LiveActivity } from "@/components/home/LiveActivity";
 import { HowItRuns } from "@/components/home/HowItRuns";
 import { StockStrip } from "@/components/home/StockStrip";
 import s from "./page.module.css";
@@ -57,6 +58,7 @@ export default function Home() {
                 How the lock works
               </a>
             </div>
+            <LiveActivity />
           </div>
           </div>
         </div>
