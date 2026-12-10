@@ -1,28 +1,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getAbiItem, type Address } from "viem";
-import { usePublicClient } from "wagmi";
+import { createPublicClient, fallback, getAbiItem, http, type Address } from "viem";
+import { base } from "viem/chains";
 import { potAbi } from "./abi/Pot";
 import { potFactoryAbi } from "./abi/PotFactory";
 import { FACTORY_ADDRESS } from "./wagmi";
 
 /**
- * Recent onchain activity across every pot, newest first: pots started, people joining, rounds paid
- * and payouts. Read straight from Base logs (no indexer): we walk back from the latest block in
- * small chunks until we have enough events, then look up when each happened.
+ * Recent activity across every pot, newest first: pots started, people joining, rounds paid and
+ * payouts. Two passes:
+ *  1. From each pot's current state (always works): who joined and who has collected. No times.
+ *  2. From Base event logs, walking back from the latest block, which adds exact times. Public RPCs
+ *     limit log searches, so this goes one small chunk at a time across several RPCs, and if it
+ *     fails the first pass stays on screen.
  */
 export type Activity = {
   kind: "created" | "joined" | "paid" | "payout";
   who: Address;
   pot: Address;
   potName: string;
-  stock?: Address;
   round?: number;
-  amount?: bigint;
-  time: number; // unix seconds
-  tx: string;
+  time?: number; // unix seconds, when known
+  key: string;
 };
+
+// A dedicated client: several public Base RPCs, tried in turn if one refuses or rate-limits.
+const client = createPublicClient({
+  chain: base,
+  batch: { multicall: true },
+  transport: fallback([
+    http("https://mainnet.base.org"),
+    http("https://base-rpc.publicnode.com"),
+    http("https://base.llamarpc.com"),
+    http("https://1rpc.io/base"),
+  ]),
+});
 
 const EVENTS = [
   getAbiItem({ abi: potFactoryAbi, name: "PotCreated" }),
@@ -30,84 +43,130 @@ const EVENTS = [
   getAbiItem({ abi: potAbi, name: "Contributed" }),
   getAbiItem({ abi: potAbi, name: "RoundSettled" }),
 ];
-
-const CHUNK = 9_999n; // most public Base RPCs cap a log query at 10,000 blocks
-const MAX_CHUNKS = 80; // about 18 days of Base blocks
-const PARALLEL = 4;
 const WANT = 12;
+const MAX_BLOCKS_BACK = 900_000n; // about 3 weeks of Base blocks
 
-export function useActivity(refreshMs = 60_000) {
-  const client = usePublicClient();
+type PotInfo = { pot: Address; name: string; captain: Address; members: Address[]; collected: boolean[] };
+
+async function readPots(factory: Address): Promise<PotInfo[]> {
+  const n = Number(await client.readContract({ address: factory, abi: potFactoryAbi, functionName: "potCount" }));
+  const pots = (await Promise.all(
+    Array.from({ length: n }, (_, i) =>
+      client.readContract({ address: factory, abi: potFactoryAbi, functionName: "allPots", args: [BigInt(i)] }),
+    ),
+  )) as Address[];
+  return Promise.all(
+    pots.map(async (pot) => {
+      const [name, captain, members] = await Promise.all([
+        client.readContract({ address: pot, abi: potAbi, functionName: "name" }).catch(() => "a pot"),
+        client.readContract({ address: pot, abi: potAbi, functionName: "captain" }),
+        client.readContract({ address: pot, abi: potAbi, functionName: "members" }),
+      ]);
+      const list = members as readonly { account: Address; collected: boolean }[];
+      return {
+        pot,
+        name: name as string,
+        captain: captain as Address,
+        members: list.map((m) => m.account),
+        collected: list.map((m) => m.collected),
+      };
+    }),
+  );
+}
+
+/** Pass 1: activity we can see in each pot's state right now, newest pots first. */
+function fromState(pots: PotInfo[]): Activity[] {
+  const out: Activity[] = [];
+  for (const p of [...pots].reverse()) {
+    p.collected.forEach((c, i) => {
+      if (c) out.push({ kind: "payout", who: p.members[i], pot: p.pot, potName: p.name, round: i + 1, key: `s-pay-${p.pot}-${i}` });
+    });
+    [...p.members].reverse().forEach((m, i) =>
+      out.push({ kind: "joined", who: m, pot: p.pot, potName: p.name, key: `s-join-${p.pot}-${i}` }),
+    );
+    if (!p.members.length) out.push({ kind: "created", who: p.captain, pot: p.pot, potName: p.name, key: `s-new-${p.pot}` });
+  }
+  return out.slice(0, WANT);
+}
+
+/** Pass 2: the same story from event logs, with times. Throws if the RPCs won't serve logs. */
+async function fromLogs(factory: Address, pots: PotInfo[]): Promise<Activity[]> {
+  const nameOf = new Map(pots.map((p) => [p.pot.toLowerCase(), p.name]));
+  const addresses = [factory, ...pots.map((p) => p.pot)];
+  const latest = await client.getBlockNumber();
+  const floor = latest > MAX_BLOCKS_BACK ? latest - MAX_BLOCKS_BACK : 0n;
+
+  type RawLog = Awaited<ReturnType<typeof client.getLogs<undefined, typeof EVENTS>>>[number];
+  const found: RawLog[] = [];
+  let chunk = 10_000n;
+  let to = latest;
+  let failures = 0;
+  while (to > floor && found.length < WANT) {
+    const from = to - chunk + 1n > floor ? to - chunk + 1n : floor;
+    try {
+      const logs = await client.getLogs({ address: addresses, events: EVENTS, fromBlock: from, toBlock: to });
+      found.push(...logs);
+      to = from - 1n;
+      failures = 0;
+    } catch {
+      // Too wide for this RPC, or rate-limited: narrow the window and try again, then give up.
+      failures++;
+      if (chunk > 1_000n) chunk /= 2n;
+      if (failures > 6) throw new Error("logs unavailable");
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+
+  found.sort((a, b) => Number((b.blockNumber ?? 0n) - (a.blockNumber ?? 0n)) || (b.logIndex ?? 0) - (a.logIndex ?? 0));
+  const top = found.slice(0, WANT);
+  const times = new Map<bigint, number>();
+  for (const b of new Set(top.map((l) => l.blockNumber!))) {
+    times.set(b, Number((await client.getBlock({ blockNumber: b })).timestamp));
+  }
+
+  return top.map((l) => {
+    const args = l.args as Record<string, unknown>;
+    const time = times.get(l.blockNumber!);
+    const key = `${l.transactionHash}-${l.logIndex}`;
+    if (l.eventName === "PotCreated") {
+      const pot = args.pot as Address;
+      return { kind: "created", who: args.captain as Address, pot, potName: (args.name as string) || "a pot", time, key };
+    }
+    const pot = l.address as Address;
+    const potName = nameOf.get(pot.toLowerCase()) ?? "a pot";
+    if (l.eventName === "Joined") return { kind: "joined", who: args.member as Address, pot, potName, time, key };
+    if (l.eventName === "Contributed")
+      return { kind: "paid", who: args.member as Address, pot, potName, round: Number(args.round as bigint) + 1, time, key };
+    return { kind: "payout", who: args.collector as Address, pot, potName, round: Number(args.round as bigint) + 1, time, key };
+  });
+}
+
+export function useActivity(refreshMs = 120_000) {
   const [items, setItems] = useState<Activity[]>([]);
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!client || !FACTORY_ADDRESS) return;
-    let stop = false;
+    if (!FACTORY_ADDRESS) return;
     const factory = FACTORY_ADDRESS as Address;
+    let stop = false;
+    let timed = false;
 
     async function load() {
+      let pots: PotInfo[] = [];
       try {
-        const n = (await client!.readContract({ address: factory, abi: potFactoryAbi, functionName: "potCount" })) as bigint;
-        const pots = (await Promise.all(
-          Array.from({ length: Number(n) }, (_, i) =>
-            client!.readContract({ address: factory, abi: potFactoryAbi, functionName: "allPots", args: [BigInt(i)] }),
-          ),
-        )) as Address[];
-        const names = (await Promise.all(
-          pots.map((p) => client!.readContract({ address: p, abi: potAbi, functionName: "name" }).catch(() => "a pot")),
-        )) as string[];
-        const nameOf = new Map(pots.map((p, i) => [p.toLowerCase(), names[i]]));
-
-        const latest = await client!.getBlockNumber();
-        type RawLog = Awaited<ReturnType<typeof client.getLogs<undefined, typeof EVENTS>>>[number];
-        const found: RawLog[] = [];
-        for (let c = 0; c < MAX_CHUNKS && found.length < WANT && !stop; c += PARALLEL) {
-          const batch = await Promise.all(
-            Array.from({ length: PARALLEL }, (_, k) => {
-              const to = latest - BigInt(c + k) * (CHUNK + 1n);
-              const from = to - CHUNK;
-              if (to < 0n) return Promise.resolve([] as RawLog[]);
-              return client!
-                .getLogs({ address: [factory, ...pots], events: EVENTS, fromBlock: from < 0n ? 0n : from, toBlock: to })
-                .catch(() => [] as RawLog[]);
-            }),
-          );
-          for (const logs of batch) found.push(...logs);
+        pots = await readPots(factory);
+        if (!timed && !stop) setItems(fromState(pots));
+      } catch (e) {
+        console.warn("[stockpot] activity: could not read pots", e);
+        return;
+      }
+      try {
+        const withTimes = await fromLogs(factory, pots);
+        if (withTimes.length && !stop) {
+          timed = true;
+          setItems(withTimes);
         }
-
-        found.sort((a, b) => Number((b.blockNumber ?? 0n) - (a.blockNumber ?? 0n)) || (b.logIndex ?? 0) - (a.logIndex ?? 0));
-        const top = found.slice(0, WANT);
-        const blocks = [...new Set(top.map((l) => l.blockNumber!))];
-        const times = new Map(
-          await Promise.all(
-            blocks.map(async (b) => [b, Number((await client!.getBlock({ blockNumber: b })).timestamp)] as const),
-          ),
-        );
-
-        const out: Activity[] = [];
-        for (const l of top) {
-          const time = times.get(l.blockNumber!) ?? 0;
-          const tx = l.transactionHash ?? "";
-          const args = l.args as Record<string, unknown>;
-          if (l.eventName === "PotCreated") {
-            const pot = args.pot as Address;
-            out.push({ kind: "created", who: args.captain as Address, pot, potName: (args.name as string) || nameOf.get(pot.toLowerCase()) || "a pot", stock: args.stock as Address, time, tx });
-          } else {
-            const pot = l.address as Address;
-            const potName = nameOf.get(pot.toLowerCase()) ?? "a pot";
-            if (l.eventName === "Joined") out.push({ kind: "joined", who: args.member as Address, pot, potName, time, tx });
-            else if (l.eventName === "Contributed")
-              out.push({ kind: "paid", who: args.member as Address, pot, potName, round: Number(args.round as bigint) + 1, amount: args.amount as bigint, time, tx });
-            else if (l.eventName === "RoundSettled")
-              out.push({ kind: "payout", who: args.collector as Address, pot, potName, round: Number(args.round as bigint) + 1, time, tx });
-          }
-        }
-        if (!stop) setItems(out);
-      } catch {
-        // Leave whatever we had; the ticker hides itself when there's nothing to show.
-      } finally {
-        if (!stop) setReady(true);
+      } catch (e) {
+        console.warn("[stockpot] activity: event logs unavailable, showing pot state instead", e);
       }
     }
 
@@ -117,9 +176,9 @@ export function useActivity(refreshMs = 60_000) {
       stop = true;
       clearInterval(t);
     };
-  }, [client, refreshMs]);
+  }, [refreshMs]);
 
-  return { items, ready };
+  return { items };
 }
 
 export function timeAgo(unix: number, now = Date.now() / 1000) {

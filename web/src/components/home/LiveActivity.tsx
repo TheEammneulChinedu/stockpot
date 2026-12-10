@@ -70,13 +70,13 @@ export function ActivityBar({ items }: { items: Activity[] }) {
       onBlur={() => setPaused(false)}
     >
       <span className={s.live} aria-hidden="true" />
-      <Link key={`${a.tx}-${a.kind}-${a.who}`} href={`/pot/?address=${a.pot}`} className={s.item}>
+      <Link key={a.key} href={`/pot/?address=${a.pot}`} className={s.item}>
         <Avatar addr={a.who} />
         <span className={s.text}>
           <Line a={a} />
         </span>
       </Link>
-      <span className={s.time}>{timeAgo(a.time)}</span>
+      {a.time !== undefined && <span className={s.time}>{timeAgo(a.time)}</span>}
       <Link href="/stats" className={s.all}>
         See all <span aria-hidden="true">›</span>
       </Link>
