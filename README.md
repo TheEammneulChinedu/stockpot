@@ -45,7 +45,7 @@ flowchart LR
 
 | What | Address |
 | --- | --- |
-| PotFactory (creates every pot; verified on Sourcify) | [`0x7Dfcb2Ca510afE1766D63c2CA6EE67C6e7Be1313`](https://basescan.org/address/0x7Dfcb2Ca510afE1766D63c2CA6EE67C6e7Be1313) |
+| PotFactory (creates every pot; verified, exact match) | [`0x7Dfcb2Ca510afE1766D63c2CA6EE67C6e7Be1313`](https://basescan.org/address/0x7Dfcb2Ca510afE1766D63c2CA6EE67C6e7Be1313#code) |
 | Example pot, "Bankr test" (verified, exact match) | [`0xbf93D4b2Ec6b94e6D554a2cc1Fda1B49b2781787`](https://basescan.org/address/0xbf93D4b2Ec6b94e6D554a2cc1Fda1B49b2781787#code) |
 | Owner (configuration only, cannot move funds) | `0xE2456263C1109790433F8428ecA4C05f8941550f` |
 | Keeper (pays gas only; every call it makes is open to anyone) | `0x12b695f48BeC9AD5bdF1591b2b4De93746160857` |

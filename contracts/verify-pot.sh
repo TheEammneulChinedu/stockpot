@@ -16,8 +16,19 @@ RPC="${BASE_RPC_URL:-https://mainnet.base.org}"
 FACTORY_ADDR=0x7Dfcb2Ca510afE1766D63c2CA6EE67C6e7Be1313
 
 if [ "$TARGET" = "factory" ]; then
+  # The factory was deployed by an account, so Basescan could look up its settings itself, but that
+  # lookup needs a paid Etherscan plan on Base. So read the three constructor settings from the
+  # factory and pass them in. The third is the owner it was deployed with (override with OWNER_AT_DEPLOY).
+  USDC_ADDR=$(cast call "$FACTORY_ADDR" "usdc()(address)" --rpc-url "$RPC" | awk '{print $1}')
+  SPM_ADDR=$(cast call "$FACTORY_ADDR" "spendPermissionManager()(address)" --rpc-url "$RPC" | awk '{print $1}')
+  OWNER_ADDR="${OWNER_AT_DEPLOY:-$(cast call "$FACTORY_ADDR" "owner()(address)" --rpc-url "$RPC" | awk '{print $1}')}"
+  echo "Factory:                  $FACTORY_ADDR"
+  echo "USDC:                     $USDC_ADDR"
+  echo "Spend permission manager: $SPM_ADDR"
+  echo "Owner at deploy:          $OWNER_ADDR"
+  ARGS=$(cast abi-encode "constructor(address,address,address)" "$USDC_ADDR" "$SPM_ADDR" "$OWNER_ADDR")
   forge verify-contract "$FACTORY_ADDR" src/PotFactory.sol:PotFactory \
-    --chain base --rpc-url "$RPC" --guess-constructor-args \
+    --chain base --constructor-args "$ARGS" \
     --etherscan-api-key "$ETHERSCAN_API_KEY" --watch
   exit 0
 fi
